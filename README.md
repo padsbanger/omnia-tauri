@@ -1,8 +1,80 @@
 # Omnia Tauri
 
+![Omnia workspace: matrix, single and column layouts](marketing/cards/hero.png)
+
 Omnia hosts third-party websites in independent persistent native webviews. This repository ports the React interface from [padsbanger/omnia](https://github.com/padsbanger/omnia/tree/4c76ff5bd8d574448ec2c99d890373a64059c287) v0.11.0 to Tauri 2 and Rust. It is not an API replacement for those websites.
 
 Windows and Linux have separate native fixture evidence. Linux was exercised on Hyprland Wayland and its Xwayland server; macOS remains unverified. This is a runnable migration with explicit remaining provider/platform gaps, not a claim of full Electron/Castlabs parity. See [parity](docs/parity.md) and [platform support](docs/platform-support.md).
+
+Screenshots, social cards and a ready-made landing page live in the [marketing kit](marketing/MARKETING.md) (`marketing/landing.html`).
+
+## Showcase
+
+**Omnia** is a desktop workspace for people whose day happens inside web apps:
+Gmail, Slack, Discord, Telegram, Teams, TradingView and custom internal tools all
+live in one window. Every route is a real native child webview with its own
+persistent, isolated browser session — two accounts of the same service stay two
+accounts, logins survive restarts, and clearing one route never touches another.
+Switch between single, column and matrix layouts; unread badges surface from page
+titles; hibernation frees resources while keeping sessions restorable.
+
+This repository is a **native-runtime migration, not a redesign**: the original
+Electron/React application ([padsbanger/omnia](https://github.com/padsbanger/omnia/tree/4c76ff5bd8d574448ec2c99d890373a64059c287),
+v0.11.0) was ported to Tauri 2 and Rust. The React UI and domain logic were
+retained; Electron-specific boundaries were replaced with focused Rust services
+that own webview lifecycle, profiles, credentials, API access, navigation policy
+and platform integration. No Electron, no bundled Chromium, no Node sidecar.
+
+### Tech stack
+
+| Layer | Stack |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, React Router 7, Zustand 5, HeroUI 3, Tailwind CSS 4 |
+| Native runtime | Tauri 2.12.4 (pinned `unstable` multiwebview feature), Wry 0.57, tauri-build 2.7.3, Rust 1.98 |
+| Rust services | `runtime` (lifecycle/layout), `workspace`/`profiles`/`persistence`, `auth`/`api`/`config`, `security`/`permissions`, `unread`, `downloads`, `platform`, `vault` (RustCrypto) |
+| Web engines | WebView2 (Windows), WebKitGTK (Linux), WKWebView (macOS 14+) — one app, three engines |
+| Auth & API | Authentik OIDC Authorization Code + PKCE (S256), OS credential store, single-flight refresh, unchanged `/routes` contract |
+| Tests & QA | Vitest + Testing Library (135 tests, coverage, CRAP ≤ 8), Rust unit tests (35), `cargo fmt` / `clippy -D warnings`, Playwright-over-CDP native smoke |
+| CI & packaging | GitHub Actions on Windows/Linux/macOS; MSI, NSIS, DMG, DEB, RPM and AppImage bundles; locked `Cargo.lock` + `package-lock.json` |
+
+### Engineering highlights
+
+- **Native multiwebview runtime.** Genuine child webviews (never iframes) with
+  serialized per-route lifecycle, logical bounds and explicit DPI conversion,
+  generation tags that reject stale title/unread/geometry events, and distinct
+  hidden vs. hibernated states. Switching routes does not recreate all views.
+- **Session isolation.** Per-route data-store identifiers and account-scoped
+  profile paths; targeted session clearing, restart recovery journals, and no
+  reuse of Electron Chromium profile directories.
+- **Security boundary.** Only the trusted local shell receives management
+  capabilities; each Rust command also validates the native caller label, and
+  route actions are restricted to known route IDs. Parsed URLs with
+  boundary-safe hostname matching govern redirects, popups and external
+  protocols. Untrusted pages/popups get no filesystem, shell, auth or route
+  management access; OIDC tokens stay in Rust and the OS credential store,
+  never in Zustand, localStorage or frontend events.
+- **Auth & offline behavior.** Exact callback/state validation, single-flight
+  token refresh, and a versioned, account-scoped offline workspace cache with
+  bounded reconciliation instead of an invented sync queue.
+- **Verification culture.** Real Windows WebView2 smoke tests driven over CDP
+  with deterministic HTTP/OIDC fixtures, plus `docs/parity.md` and
+  `docs/platform-support.md` that label every feature implemented-and-tested,
+  implemented-unverified, blocked or unsupported. Windows is exercised with
+  packaged installers; Linux has explicit fixture evidence (Wayland/Xwayland);
+  macOS runtime, provider logins and DRM playback remain unverified.
+
+### Screenshots
+
+Captured from the running Windows WebView2 build against deterministic local
+fixtures. Route pages are labeled placeholders; the sidebar demonstrates the
+shipped service presets. Full-resolution PNGs, social cards and a landing page
+are in the [marketing kit](marketing/MARKETING.md).
+
+| | |
+| --- | --- |
+| <img src="marketing/screenshots/01-sign-in.png" width="380" alt="Sign-in screen"><br>**Sign-in** — OIDC account login | <img src="marketing/screenshots/02-single-gmail.png" width="380" alt="Single layout"><br>**Single** — focused route with unread badges |
+| <img src="marketing/screenshots/03-columns.png" width="380" alt="Columns layout"><br>**Columns** — side-by-side routes, independent profiles | <img src="marketing/screenshots/04-matrix.png" width="380" alt="Matrix layout"><br>**Matrix** — six live sessions at a glance |
+| <img src="marketing/screenshots/05-manage-routes.png" width="380" alt="Manage routes drawer"><br>**Manage routes** — rename, reorder, hibernate, clear sessions | <img src="marketing/screenshots/06-settings.png" width="380" alt="Settings drawer"><br>**Settings** — startup, vault and preferences |
 
 ## Run
 

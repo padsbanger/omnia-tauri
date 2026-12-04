@@ -18,7 +18,9 @@
     "test:coverage": "vitest run --coverage",
     "crap": "crap-typescript --agent --threshold 8",
     "smoke": "npm run build && cargo build --manifest-path src-tauri/Cargo.toml --features custom-protocol --locked && node scripts/native-smoke.mjs",
-    "smoke:linux": "npm run build && cargo build --manifest-path src-tauri/Cargo.toml --features custom-protocol --locked && node scripts/native-smoke-linux.mjs"
+    "smoke:linux": "npm run build && cargo build --manifest-path src-tauri/Cargo.toml --features custom-protocol --locked && node scripts/native-smoke-linux.mjs",
+    "marketing:shots": "node scripts/marketing-shots.mjs",
+    "marketing:cards": "node scripts/marketing-cards.mjs"
   },
   "dependencies": {
     "@heroui/react": "^3.0.1",
